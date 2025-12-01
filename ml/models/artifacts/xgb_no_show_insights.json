@@ -1,0 +1,71 @@
+{
+  "overall_no_show_rate": 0.20193255946510807,
+  "by_day_of_week": {
+    "0": 0.20647149460708783,
+    "1": 0.20093603744149766,
+    "2": 0.19689179263153825,
+    "3": 0.1935409056647533,
+    "4": 0.21226142278773857,
+    "5": 0.23076923076923078
+  },
+  "by_hour_of_day": {
+    "0": 0.20193255946510807
+  },
+  "by_wait_time_bucket": {
+    "long": 0.327435222890915,
+    "medium": 0.27347215168444217,
+    "short": 0.09683902109197454
+  },
+  "top_neighbourhoods": [
+    {
+      "neighbourhood": "ILHAS OCE\u00c2NICAS DE TRINDADE",
+      "no_show_rate": 1.0,
+      "count": 2
+    },
+    {
+      "neighbourhood": "SANTOS DUMONT",
+      "no_show_rate": 0.2891849529780564,
+      "count": 1276
+    },
+    {
+      "neighbourhood": "SANTA CEC\u00cdLIA",
+      "no_show_rate": 0.27455357142857145,
+      "count": 448
+    },
+    {
+      "neighbourhood": "SANTA CLARA",
+      "no_show_rate": 0.2648221343873518,
+      "count": 506
+    },
+    {
+      "neighbourhood": "ITARAR\u00c9",
+      "no_show_rate": 0.2626636311895276,
+      "count": 3514
+    },
+    {
+      "neighbourhood": "JESUS DE NAZARETH",
+      "no_show_rate": 0.24395373291272346,
+      "count": 2853
+    },
+    {
+      "neighbourhood": "HORTO",
+      "no_show_rate": 0.24,
+      "count": 175
+    },
+    {
+      "neighbourhood": "ILHA DO PR\u00cdNCIPE",
+      "no_show_rate": 0.23477493380406,
+      "count": 2266
+    },
+    {
+      "neighbourhood": "CARATO\u00cdRA",
+      "no_show_rate": 0.2304093567251462,
+      "count": 2565
+    },
+    {
+      "neighbourhood": "ANDORINHAS",
+      "no_show_rate": 0.23032714412024757,
+      "count": 2262
+    }
+  ]
+}

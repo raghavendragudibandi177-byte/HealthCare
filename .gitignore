@@ -1,0 +1,18 @@
+# Python / virtualenv
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Data files (do not push raw patient-like data)
+ml/data/raw/*.csv
+
+# Model artifacts (can be large; regenerate from training)
+ml/models/artifacts/*.joblib
+
+# Streamlit/other caches
+.streamlit/
