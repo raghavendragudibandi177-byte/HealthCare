@@ -1,7 +1,9 @@
 import requests
 import streamlit as st
 
-API_URL = "http://127.0.0.1:8000"
+import os
+
+API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000")
 
 st.set_page_config(page_title="No-Show Risk Dashboard", layout="wide")
 
@@ -12,6 +14,7 @@ st.markdown(
 
 with st.sidebar:
     st.header("Backend API")
+    st.caption("Configure this to point to your FastAPI backend (Render URL in the cloud, or localhost in development).")
     api_url = st.text_input("FastAPI base URL", API_URL)
     if st.button("Check API health"):
         try:

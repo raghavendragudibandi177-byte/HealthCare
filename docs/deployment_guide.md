@@ -1,19 +1,15 @@
-# Deployment Guide: How to Use This Project From Other Devices
+# Deployment Guide: How to Use This Project From Other Devices & Deploy to Cloud
 
 Your code is already pushed to GitHub here:
 
 - **Repo**: `https://github.com/raghavendragudibandi177-byte/HealthCare`
 
-There are two different ideas of “deploying”:
+There are two main ways to "use" this project:
 
-1. **Access the code from another device** (clone the repo and run locally there).
-2. **Make the app available on the internet** so any device can open it via URL (requires a cloud host in addition to GitHub).
+1. **Clone & run locally** on another device (no internet deployment, just runs on that machine).
+2. **Deploy to the cloud** so you get a public URL that works from any device.
 
-GitHub alone **cannot run** your FastAPI + Streamlit app; it only stores the code. To use the project on another device, you clone it and run it locally again. To make it public, you deploy to a cloud platform (Render, Railway, AWS, etc.).
-
-This guide focuses on:
-- A. Cloning and running the project on another device.
-- B. Explaining what you’d do to deploy it to the cloud.
+Below I cover both.
 
 ---
 ## A. Use the Project on Another Device (Local Run)
@@ -108,89 +104,146 @@ streamlit run dashboard/streamlit_app.py
 Now the other device has the same running system.
 
 ---
-## B. Deploying to the Cloud (Conceptual Overview)
+## B. Cloud Deployment: Streamlit Cloud + Render
 
-If you want **any device** (without installing Python) to access your app via a URL, you need:
+Goal: You want a URL that works on any device without installing Python.
 
-1. A server to run FastAPI + model.
-2. Hosting for the Streamlit frontend (could be the same server).
-3. Optionally, a managed database and storage.
+We will:
+- Host the **FastAPI backend + model** on **Render**.
+- Host the **Streamlit dashboard** on **Streamlit Community Cloud**.
 
-GitHub is still used for **code**, but you connect it to a cloud platform that does the actual hosting.
+### Overview of URLs
 
-### Option 1: Deploy both FastAPI and Streamlit on Render or Railway
+- Backend (Render): `https://<your-backend-service>.onrender.com`
+- Dashboard (Streamlit Cloud): `https://<your-streamlit-app>.streamlit.app`
 
-High-level steps (Render as example):
+You will configure the dashboard to call the backend URL.
 
-1. Push your latest code to GitHub (already done).
-2. Create a **Render** account (render.com) and connect your GitHub.
-3. Create a **Web Service** for FastAPI:
-   - Connect to your `HealthCare` repo.
-   - Specify build command (example):
-     ```bash
-     pip install -r requirements.txt
-     ```
-   - Specify start command:
-     ```bash
-     uvicorn backend.app.main:app --host 0.0.0.0 --port 10000
-     ```
-   - Set environment variable `PORT=10000` or as required by Render.
-   - Add environment variables for any secrets (none yet except Kaggle if automated).
-4. Create another **Web Service** (or Static Site using Streamlit Cloud instead) for the Streamlit app:
+Your Streamlit app is already set up to read the backend URL from:
+
+- Environment variable: `BACKEND_API_URL` (preferred in cloud), or
+- The sidebar text box in the UI.
+
+### B1. Prepare the repo for cloud
+
+We already:
+- Committed model artifacts under `ml/models/artifacts/` so Render can load them.
+- Updated `dashboard/streamlit_app.py` to read:
+
+```python
+import os
+API_URL = os.getenv("BACKEND_API_URL", "http://127.0.0.1:8000")
+```
+
+So no extra code changes are required.
+
+---
+## B2. Deploy FastAPI backend to Render
+
+1. **Create a Render account**
+   - Go to https://render.com and sign up (GitHub login recommended).
+
+2. **Connect your GitHub repo**
+   - In Render dashboard, click **New +** → **Web Service**.
+   - Choose the `HealthCare` repo.
+
+3. **Configure the service**
+   - Name: `no-show-backend` (any name is fine).
+   - Environment: `Python 3`.
+   - Region: pick closest region.
    - Build command:
      ```bash
      pip install -r requirements.txt
      ```
    - Start command:
      ```bash
-     streamlit run dashboard/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+     uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
      ```
-   - Configure Streamlit to call your FastAPI base URL (the URL Render gives you).
+   - Set environment variables:
+     - `PYTHONUNBUFFERED=1` (optional but recommended)
+   - Leave `PORT` as Render’s default (it injects the value automatically).
 
-You would then access the dashboard via the Render URL (e.g. `https://your-app.onrender.com`) and the backend via its own Render URL.
+4. **Deploy**
+   - Click **Create Web Service**.
+   - Render will:
+     - Clone your GitHub repo.
+     - Install dependencies.
+     - Start `uvicorn` with your app.
 
-> Note: Free tiers sometimes sleep after inactivity; for a stable demo, consider paid tiers or another provider.
+5. **Get the backend URL**
+   - Once deployed, Render gives you a URL, e.g.:
+     ```
+     https://no-show-backend.onrender.com
+     ```
+   - Test it in your browser:
+     - `https://no-show-backend.onrender.com/health` → should return `{ "status": "ok" }`.
 
-### Option 2: Streamlit Cloud for the dashboard + an API host
-
-- Use **Streamlit Community Cloud** (streamlit.io) to host just `dashboard/streamlit_app.py`, pointing it to your FastAPI API hosted on Render/AWS/etc.
-- This is often the easiest way to make the UI public.
-
-### Option 3: Full Docker + AWS (more advanced)
-
-- Create a `Dockerfile` for FastAPI + model.
-- (Optionally) another `Dockerfile` for Streamlit.
-- Push images to a container registry.
-- Deploy to **AWS ECS/Fargate**, **Azure App Service**, or **Kubernetes**.
-
-This is more complex but more “enterprise”.
-
----
-## C. What GitHub Alone Gives You
-
-Just pushing to GitHub **does not** deploy your app; it gives you:
-
-- A central place to store and version your code.
-- Ability to **clone** the project on any other device and run it locally by following section A.
-- Ability to connect GitHub to cloud platforms (Render, Railway, Streamlit Cloud, etc.) for deployment.
-
-So to “access it on other device” you have two choices:
-
-1. **Clone and run locally** on that device (recommended for now).  
-2. Later, connect your GitHub repo to a cloud host if you want a public URL.
+Keep this URL handy; you’ll use it as `BACKEND_API_URL` for Streamlit.
 
 ---
-## D. Next Steps (Recommended for You Now)
+## B3. Deploy Streamlit dashboard to Streamlit Cloud
 
-For now, to use it on another machine:
+1. **Create Streamlit Community Cloud account**
+   - Go to https://share.streamlit.io and sign in with GitHub.
 
-1. Install Python + Git there.
-2. Clone your repo:
-   ```bash
-   git clone https://github.com/raghavendragudibandi177-byte/HealthCare.git
-   ```
-3. Follow steps A.3–A.7 above.
+2. **Create a new app**
+   - Click **New app**.
+   - Select your repo: `raghavendragudibandi177-byte/HealthCare`.
+   - Branch: `main`.
+   - Main file path: `dashboard/streamlit_app.py`.
 
-If you decide you want a real cloud deployment (Render, Streamlit Cloud, etc.), tell me **which platform** you prefer, and I can:
-- Add the necessary config files (Dockerfile / Procfile / Render YAML / Streamlit Cloud config) directly into your repo.
-- Give you exact click-by-click deployment steps for that platform.
+3. **Set environment variables**
+   - In the Streamlit Cloud app settings, find **Secrets** or **Environment variables** section.
+   - Add:
+
+     - Key: `BACKEND_API_URL`
+     - Value: your Render backend URL, e.g.:
+       ```
+       https://no-show-backend.onrender.com
+       ```
+
+   - Save.
+
+4. **Deploy the app**
+   - Click **Deploy**.
+   - Streamlit Cloud will:
+     - Clone your repo.
+     - Install `requirements.txt`.
+     - Run `streamlit_app.py`.
+
+5. **Test the cloud dashboard**
+   - You’ll get a URL like:
+     ```
+     https://your-username-healthcare.streamlit.app
+     ```
+   - Open it in your browser.
+   - In the sidebar, the FastAPI base URL will default from `BACKEND_API_URL` (your Render backend).
+   - Click **Check API health** → you should see `{ "status": "ok" }`.
+   - Then use the Single Prediction, Bulk, Insights, and Overbooking tabs as usual.
+
+---
+## C. Notes and Troubleshooting
+
+- If Streamlit Cloud shows an error like *"Cannot connect to host"*:
+  - Confirm your Render backend is up and not sleeping.
+  - Test `https://<render-url>/health` directly in your browser.
+  - Check that `BACKEND_API_URL` in Streamlit Cloud exactly matches the Render URL (including `https://`).
+
+- If Render build fails:
+  - Check Render logs for any missing dependencies or Python version issues.
+  - Ensure `pip install -r requirements.txt` succeeds locally.
+
+- If you retrain the model:
+  - Re-run `python -m ml.models.train` locally.
+  - Commit and push updated artifacts under `ml/models/artifacts/` to GitHub.
+  - Render will pull the updated artifacts on the next deploy.
+
+---
+## D. Summary
+
+- **Local use on any device**: clone the repo, create venv, install requirements, add Kaggle CSV, train, run FastAPI + Streamlit.
+- **Online use from any device**:
+  - Render hosts FastAPI + model.
+  - Streamlit Cloud hosts the dashboard and calls the Render backend using `BACKEND_API_URL`.
+
+With this setup, you’ll have a permanent GitHub repo, a cloud backend URL from Render, and a Streamlit dashboard URL that you can open from any device.
